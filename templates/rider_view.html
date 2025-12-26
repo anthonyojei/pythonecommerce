@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Rider Dashboard - {{ rider.name }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card bg-dark text-white mb-4 shadow">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-0">{{ rider.name }}</h4>
+                <small class="text-warning">{{ rider.vehicle_type }}</small>
+            </div>
+            <span class="badge {{ 'bg-success' if rider.is_available else 'bg-danger' }}">
+                {{ 'Available' if rider.is_available else 'On Delivery' }}
+            </span>
+        </div>
+    </div>
+
+    <h5 class="text-muted mb-3">Your Active Deliveries</h5>
+
+    {% for order in orders %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="fw-bold text-primary">Order #{{ order.id }}</span>
+                <span class="badge bg-info text-dark">{{ order.status }}</span>
+            </div>
+            
+            <p class="mb-1"><strong>Customer:</strong> {{ order.customer_name }}</p>
+            <p class="mb-1"><strong>Address:</strong> <br>
+                <a href="https://maps.google.com/?q={{ order.address }}" target="_blank" class="text-decoration-none">
+                    <i class="bi bi-geo-alt-fill"></i> {{ order.address }}
+                </a>
+            </p>
+            <hr>
+            <form action="{{ url_for('complete_delivery', order_id=order.id) }}" method="POST">
+                <button type="submit" class="btn btn-success w-100 py-3 fw-bold">
+                    <i class="bi bi-check-circle-fill me-2"></i> MARK AS DELIVERED
+                </button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-bicycle display-1 text-light mb-3"></i>
+        <p class="text-muted">No active orders assigned to you right now.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

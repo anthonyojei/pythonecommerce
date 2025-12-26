@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <title>Admin - Dashboard</title>
+
+    <style>
+        .hover-shadow:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+            border-color: #198754!important;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #printSection, #printSection * { visibility: visible; }
+            .no-print { display: none !important; }
+        }
+        .pagination .page-link { color: #198754; }
+        .pagination .active .page-link {
+            background-color: #198754;
+            border-color: #198754;
+            color: white;
+        }
+        /* Style for switching views */
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark p-3">
+        <div class="container">
+            <a class="navbar-brand" href="/">FLASK E-COM ADMIN</a>
+            <div class="btn-group">
+                <button class="btn btn-outline-light btn-sm" onclick="showView('ordersView')">Orders</button>
+                <button class="btn btn-outline-light btn-sm" onclick="showView('ridersView')">Riders</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi {% if category == 'success' %}bi-check-circle{% else %}bi-exclamation-triangle{% endif %} me-2"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div id="ordersView" class="view-section active">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Customer Orders</h2>
+                <div>
+                    <span class="badge bg-success fs-5 me-2">Revenue: {{ currency }} {{ total_revenue }}</span>
+                    <span class="badge bg-primary fs-5">{{ total_count }} Total Orders</span>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-lg-8"><div class="card shadow-sm h-100"><div class="card-body"><canvas id="salesChart"></canvas></div></div></div>
+                <div class="col-lg-4"><div class="card shadow-sm h-100"><div class="card-body"><canvas id="statusChart"></canvas></div></div></div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer</th>
+                                <th>Total</th>
+                                <th>Delivery Tracking</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td>#{{ order.id }}</td>
+                                <td>{{ order.full_name }}<br><small class="text-muted">{{ order.phone }}</small></td>
+                                <td class="fw-bold text-success">{{ currency }} {{ order.total_price }}</td>
+                                <td>
+                                    <span class="badge {% if order.status == 'Pending' %}bg-warning text-dark{% elif order.status == 'Shipped' %}bg-info{% else %}bg-success{% endif %} mb-1">{{ order.status }}</span>
+                                    <div class="delivery-details small">
+                                        {% if order.rider %}
+                                            <strong>{{ order.rider.name }}</strong>
+                                            {% if not order.delivered_at %}
+                                                <a href="{{ url_for('mark_delivered', order_id=order.id) }}" class="btn btn-sm btn-success py-0 px-2 d-block mt-1" style="font-size: 0.65rem;">Mark Delivered</a>
+                                            {% endif %}
+                                        {% else %}
+                                            <button class="btn btn-sm btn-dark py-0 w-100" data-bs-toggle="modal" data-bs-target="#assignModal{{ order.id }}">Assign</button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('delete_order', id=order.id) }}" class="text-danger"><i class="bi bi-trash"></i></a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="ridersView" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Rider Performance & Management</h2>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Rider Name</th>
+                                <th>Vehicle No.</th>
+                                <th>Current Status</th>
+                                <th>Completed Deliveries</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rider in riders %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ rider.name }}</div>
+                                    <small class="text-muted">{{ rider.phone }}</small>
+                                </td>
+                                <td><span class="badge bg-light text-dark">{{ rider.vehicle_no }}</span></td>
+                                <td>
+                                    {% if rider.status == 'Available' %}
+                                        <span class="badge bg-success">Available</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">On Delivery</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill bg-primary px-3">
+                                        {{ rider.orders|selectattr("status", "equalto", "Delivered")|list|length }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary">Edit</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% for order in orders %}
+    <div class="modal fade" id="assignModal{{ order.id }}" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <form action="{{ url_for('assign_rider', order_id=order.id) }}" method="POST">
+                    <div class="modal-header"><h6 class="modal-title">Dispatch #{{ order.id }}</h6></div>
+                    <div class="modal-body">
+                        <select name="rider_id" class="form-select form-select-sm" required>
+                            <option value="">-- Choose Rider --</option>
+                            {% for rider in riders %}
+                                <option value="{{ rider.id }}">{{ rider.name }} ({{ rider.status }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-sm btn-primary w-100">Confirm</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        const salesCtx = document.getElementById('salesChart').getContext('2d');
+        new Chart(salesCtx, {
+            type: 'line',
+            data: {
+                labels: {{ chart_labels|tojson }},
+                datasets: [{ label: 'Daily Revenue', data: {{ chart_data|tojson }}, borderColor: '#198754', tension: 0.4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    </script>
+</body>
+</html>

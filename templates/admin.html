@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    .navbar-brand { font-weight: bold; letter-spacing: 1px; }
+    .card { border: none; border-radius: 12px; }
+    .btn-group .btn.active-view { background-color: #ffc107 !important; color: #212529 !important; border-color: #ffc107 !important; }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
+    .border-danger-strong { border: 2px solid #dc3545 !important; background-color: #fff5f5; }
+    #clearSearch { z-index: 5; }
+    #bulkActionBar { transition: all 0.3s ease; }
+    .medal-icon { font-size: 1.2rem; width: 30px; display: inline-block; }
+    .admin-quick-links { list-style: none; padding: 0; display: inline-flex; margin-left: 20px; }
+    .admin-quick-links li a { text-decoration: none; font-size: 0.9rem; color: #0d6efd; font-weight: bold; }
+    
+    /* Table Styling for Inventory */
+    .table-responsive { border-radius: 12px; }
+    .category-sidebar { max-height: 600px; overflow-y: auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm mb-4" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center">
+            <h1 class="text-dark mb-0">Admin Panel</h1>
+            <ul class="admin-quick-links mb-0">
+                <li>
+                    <a href="{{ url_for('add_product') }}" class="btn btn-outline-primary btn-sm ms-3">
+                        <i class="bi bi-plus"></i> Add New Product
+                    </a>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="d-flex align-items-center">
+            <div class="btn-group shadow-sm me-3" id="adminNavGroup">
+                <button class="btn btn-dark btn-sm active-view" onclick="showView('revenueView', this)">Dashboard</button>
+                <button class="btn btn-dark btn-sm" onclick="showView('inventoryView', this)">Inventory</button>
+                <button class="btn btn-dark btn-sm" onclick="showView('ridersView', this)">Riders</button>
+                <button class="btn btn-warning btn-sm ms-1" onclick="showView('dispatchedView', this)">Live Dispatch</button>
+            </div>
+
+            <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm shadow-sm">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <div id="revenueView" class="view-section active">
+        {# Revenue logic/charts can be added here #}
+    </div>
+
+    <div id="inventoryView" class="view-section">
+        <div class="d-flex justify-content-end mb-4">
+            <button class="btn btn-primary shadow-sm me-2" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                <i class="bi bi-folder-plus"></i> New Category
+            </button>
+            <a href="{{ url_for('add_product') }}" class="btn btn-success shadow-sm">
+                <i class="bi bi-plus-circle"></i> New Product
+            </a>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                        <span>Manage Categories</span>
+                        <span class="badge bg-secondary rounded-pill">{{ categories|length }}</span>
+                    </div>
+                    <div class="card-body p-0 category-sidebar">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in categories %}
+                                <tr>
+                                    <td class="align-middle">{{ category.name }}</td>
+                                    <td class="text-end">
+                                        <button class="btn btn-sm text-primary" data-bs-toggle="modal" data-bs-target="#editCategory{{ category.id }}">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form action="{{ url_for('delete_category', id=category.id) }}" method="POST" style="display:inline;">
+                                            <button type="submit" class="btn btn-sm text-danger" onclick="return confirm('Delete this category?')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+
+                                <div class="modal fade" id="editCategory{{ category.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Edit Category</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <form action="{{ url_for('update_category', id=category.id) }}" method="POST">
+                                                <div class="modal-body text-start">
+                                                    <label class="form-label fw-bold">Category Name</label>
+                                                    <input type="text" name="category_name" class="form-control" value="{{ category.name }}" required>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <button type="submit" class="btn btn-primary">Update Name</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted py-4">No categories found.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                        <span>Active Inventory</span>
+                        <span class="badge bg-info text-dark">{{ products|length }} Products</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 80px;">Image</th>
+                                        <th>Product Name</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Stock</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for product in products %}
+                                    <tr>
+                                        <td>
+                                            {% if product.image_url %}
+                                                <img src="{{ url_for('static', filename='uploads/products/' + product.image_url) }}" 
+                                                     alt="{{ product.name }}" 
+                                                     style="width: 50px; height: 50px; object-fit: cover;" 
+                                                     class="rounded border shadow-sm">
+                                            {% else %}
+                                                <div class="bg-light text-muted d-flex align-items-center justify-content-center rounded border" 
+                                                     style="width: 50px; height: 50px;">
+                                                    <i class="bi bi-image" style="font-size: 1.2rem;"></i>
+                                                </div>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold">{{ product.name }}</div>
+                                            <small class="text-muted">ID: #{{ product.id }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">
+                                                {{ product.category.name if product.category else 'Uncategorized' }}
+                                            </span>
+                                        </td>
+                                        <td>₦{{ "{:,.2f}".format(product.price) }}</td>
+                                        <td>
+                                            {% if product.stock <= 5 %}
+                                            <span class="text-danger fw-bold"><i class="bi bi-exclamation-triangle"></i> {{ product.stock }}</span>
+                                            {% else %}
+                                            {{ product.stock }}
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="{{ url_for('edit_product', product_id=product.id) }}" class="btn btn-sm text-primary">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <form action="{{ url_for('delete_product', product_id=product.id) }}" method="POST" style="display:inline;">
+                                                <button type="submit" class="btn btn-sm text-danger" onclick="return confirm('Delete this product?')">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-5">
+                                            <i class="bi bi-box-seam display-4 text-muted"></i>
+                                            <p class="mt-2">No products found. Start by adding one!</p>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ridersView" class="view-section"></div>
+
+    <div id="dispatchedView" class="view-section">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Live Order Dispatch</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in pending_orders %}
+                            <tr>
+                                <td>#{{ order.id }}</td>
+                                <td><span class="badge bg-warning text-dark">{{ order.status }}</span></td>
+                                <td>
+                                    {% if order.status == 'Pending' %}
+                                    <form action="{{ url_for('ready_for_pickup', order_id=order.id) }}" method="POST">
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="bi bi-megaphone"></i> Send to Rider
+                                        </button>
+                                    </form>
+                                    {% elif order.status == 'Ready for Pickup' %}
+                                    <span class="text-muted small">Waiting for Rider...</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">No pending orders to dispatch.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addCategoryModalLabel">Add New Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{ url_for('add_category') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="category_name" class="form-label fw-bold">Category Name</label>
+                            <input type="text" class="form-control" id="category_name" name="category_name" placeholder="Enter name" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add Category</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function showView(viewId, btn) {
+        const sections = document.querySelectorAll('.view-section');
+        sections.forEach(section => section.classList.remove('active'));
+
+        const activeSection = document.getElementById(viewId);
+        if (activeSection) activeSection.classList.add('active');
+
+        const buttons = document.querySelectorAll('#adminNavGroup .btn');
+        buttons.forEach(button => button.classList.remove('active-view'));
+
+        if (btn) btn.classList.add('active-view');
+        localStorage.setItem('adminLastView', viewId);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const lastView = localStorage.getItem('adminLastView') || 'revenueView';
+        const lastBtn = Array.from(document.querySelectorAll('#adminNavGroup .btn'))
+                             .find(b => b.getAttribute('onclick').includes(lastView));
+        showView(lastView, lastBtn);
+    });
+    </script>
+{% endblock %}

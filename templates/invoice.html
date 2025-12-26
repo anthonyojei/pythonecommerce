@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: sans-serif; color: #333; }
+        .header { text-align: center; border-bottom: 2px solid #444; padding-bottom: 10px; }
+        .details { margin-top: 20px; }
+        .table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .table th, .table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .total { text-align: right; margin-top: 20px; font-size: 1.2em; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>ORDER INVOICE</h1>
+        <p>Thank you for your purchase!</p>
+    </div>
+    
+    <div class="details">
+        <p><strong>Order ID:</strong> #INV-{{ product.id }}99</p>
+        <p><strong>Date:</strong> 2025-12-20</p>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr style="background-color: #f2f2f2;">
+                <th>Item Description</th>
+                <th>Price</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ product.name }}</td>
+                <td>{{ product.currency }} {{ product.promo_price or product.price }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="total" style="margin-top: 30px; text-align: right;">
+        <p>Subtotal: {{ product.currency }} {{ product.promo_price or product.price }}</p>
+    
+    {% if payment_method == 'cod' %}
+        <h2 style="color: red;">BALANCE DUE: {{ product.currency }} {{ product.promo_price or product.price }}</h2>
+        <p><em>Please pay the courier upon delivery.</em></p>
+    {% else %}
+        <h2 style="color: green;">STATUS: PAID</h2>
+        <p>Transaction: #TXN-{{ product.id }}882</p>
+    {% endif %}
+    </div>
+
+    <!-- <div class="total">
+        Total Paid: {{ product.currency }} {{ product.promo_price or product.price }}
+    </div> -->
+</body>
+</html>
